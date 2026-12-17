@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="https://cdn.tailwindcss.com"></script>
+<title>Tableau de bord</title>
+</head>
+<body class="bg-gray-100 p-4">
+<h1 class="text-2xl font-bold mb-4">👑 Tableau de Bord - Aujourd'hui</h1>
+
+<div class="grid grid-cols-2 gap-3 mb-4">
+  <div class="bg-green-600 text-white p-4 rounded-2xl">
+    <div class="text-sm">Ventes du jour</div>
+    <div class="text-2xl font-bold">{{ total_today }} CDF</div>
+    <div class="text-xs">{{ nb_ventes }} ventes</div>
+  </div>
+  <div class="bg-blue-600 text-white p-4 rounded-2xl">
+    <div class="text-sm">Bénéfice du jour</div>
+    <div class="text-2xl font-bold">{{ benefice }} CDF</div>
+    <div class="text-xs">Après achat</div>
+  </div>
+  <div class="bg-red-500 text-white p-4 rounded-2xl col-span-2">
+    <div class="text-sm">Dettes clients totales</div>
+    <div class="text-2xl font-bold">{{ total_dettes }} CDF</div>
+  </div>
+</div>
+
+<h2 class="font-bold text-lg mb-2">⚠️ Stock presque fini</h2>
+{% for p in low_stock %}
+<div class="bg-white p-3 rounded-xl mb-2 flex justify-between">
+  <span>{{ p.name }}</span>
+  <span class="text-red-600 font-bold">Reste {{ p.stock }}</span>
+</div>
+{% empty %}
+<div class="bg-white p-3 rounded-xl">Aucun produit en alerte, tout va bien ! ✅</div>
+{% endfor %}
+<h2 class="font-bold text-lg mb-2 mt-4">💰 Qui me doit ?</h2>
+{% for c in clients_endettes %}
+<div class="bg-white p-3 rounded-xl mb-2">
+  <div class="flex justify-between font-bold">
+    <span>{{ c.name }}</span>
+    <span class="text-red-600">{{ c.debt }} CDF</span>
+  </div>
+  <div class="flex gap-2 mt-2">
+    <input id="pay-{{ c.id }}" type="number" placeholder="Montant payé" class="flex-1 p-2 border rounded-lg">
+    <button onclick="payerDette({{ c.id }})" class="bg-green-600 text-white px-4 py-2 rounded-lg font-bold">Encaisser</button>
+  </div>
+</div>
+{% empty %}
+<div class="bg-white p-3 rounded-xl">Personne ne te doit, tout le monde a payé ! 🎉</div>
+{% endfor %}
+
+<script>
+async function payerDette(id){
+  let montant = document.getElementById('pay-'+id).value;
+  if(!montant){ alert('Mets le montant !'); return; }
+  let res = await fetch('/payer-dette/', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({customer_id: id, montant: montant})
+  });
+  let data = await res.json();
+  if(data.status === 'ok'){
+    alert('Encaissé ! Nouvelle dette : ' + data.nouvelle_dette + ' CDF');
+    location.reload();
+  }
+}
+</script>
+<a href="/caisse/" class="block text-center bg-black text-white p-4 rounded-2xl mt-6 font-bold text-lg">🛒 ALLER À LA CAISSE</a>
+<a href="/admin/" class="block text-center bg-white p-4 rounded-2xl mt-2 font-bold">⚙️ ADMIN</a>
+</body>
+</html>

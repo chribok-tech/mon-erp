@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="https://cdn.tailwindcss.com"></script>
+<title>Caisse Pro</title>
+</head>
+<body class="bg-gray-100 p-3 pb-64">
+<div class="flex justify-between items-center mb-3">
+  <h1 class="text-2xl font-bold">🛒 Ma Caisse</h1>
+  <a href="/" class="bg-white px-3 py-2 rounded-lg shadow text-sm font-bold">🏠 Dashboard</a>
+</div>
+
+<input id="search" oninput="filtrer()" placeholder="🔍 Rechercher produit..." class="w-full p-3 rounded-xl border text-lg mb-3">
+
+<div id="produits" class="grid grid-cols-2 gap-2">
+{% for p in products %}
+<button onclick="addToCart({{ p.id }}, '{{ p.name }}', {{ p.sell_price }})" data-name="{{ p.name|lower }}" class="prod bg-white p-3 rounded-xl shadow text-left">
+  <div class="font-bold">{{ p.name }}</div>
+  <div class="text-green-600 font-bold">{{ p.sell_price }} CDF</div>
+  <div class="text-xs text-gray-500">Stock: {{ p.stock }}</div>
+</button>
+{% endfor %}
+</div>
+
+<!-- PANIER -->
+<div class="fixed bottom-0 left-0 right-0 bg-white p-4 shadow-lg rounded-t-2xl">
+  <div class="flex justify-between items-center mb-2">
+    <span class="font-bold">Panier (<span id="count">0</span>)</span>
+    <button onclick="vider()" class="text-red-500 text-sm font-bold">Tout effacer</button>
+  </div>
+  <div id="panier" class="max-h-28 overflow-y-auto mb-2 text-sm"></div>
+  <div class="flex justify-between font-bold text-xl"><span>Total:</span><span id="total">0 CDF</span></div>
+  <div class="mt-2 bg-gray-50 p-2 rounded-xl">
+  <label class="text-sm font-bold">Client (si crédit) :</label>
+  <select id="customer" class="w-full p-2 border rounded-lg mt-1">
+    <option value="">-- Client cash / sans nom --</option>
+    {% for c in customers %}
+    <option value="{{ c.id }}">{{ c.name }} - Dette: {{ c.debt }} CDF</option>
+    {% endfor %}
+  </select>
+  <label class="text-sm font-bold mt-2 block">Montant payé maintenant :</label>
+  <input id="paid" type="number" placeholder="Ex: 10000, laisse vide = tout payé" class="w-full p-2 border rounded-lg mt-1">
+  <div class="text-xs text-gray-500 mt-1">Si le client paie moins que le total, le reste devient sa dette.</div>
+  </div>
+  <button onclick="valider()" class="w-full bg-green-600 text-white p-3 rounded-xl mt-2 font-bold text-lg">✅ VALIDER LA VENTE</button>
+</div>
+
+<script>
+let cart = {}; // id -> {name, price, qty}
+
+function addToCart(id, name, price){
+  if(!cart[id]) cart[id] = {name: name, price: parseFloat(price), qty: 0};
+  cart[id].qty += 1;
+  afficher();
+}
+function changer(id, delta){
+  cart[id].qty += delta;
+  if(cart[id].qty <= 0) delete cart[id];
+  afficher();
+}
+function vider(){
+  cart = {};
+  afficher();
+}
+function afficher(){
+  let html = '';
+  let total = 0;
+  let count = 0;
+  for(let id in cart){
+    let item = cart[id];
+    let sousTotal = item.price * item.qty;
+    total += sousTotal;
+    count += item.qty;
+    html += `<div class="flex justify-between items-center py-1 border-b">
+      <span>${item.name}</span>
+      <span class="flex gap-2 items-center">
+        <button onclick="changer(${id}, -1)" class="bg-gray-200 px-2 rounded">-</button>
+        <b>${item.qty}</b>
+        <button onclick="changer(${id}, 1)" class="bg-gray-200 px-2 rounded">+</button>
+        <span class="w-20 text-right font-bold">${sousTotal} CDF</span>
+      </span>
+    </div>`;
+  }
+  if(html === '') html = '<div class="text-gray-400">Panier vide, clique sur un produit</div>';
+  document.getElementById('panier').innerHTML = html;
+  document.getElementById('total').innerText = total + ' CDF';
+  document.getElementById('count').innerText = count;
+}
+function filtrer(){
+  let mot = document.getElementById('search').value.toLowerCase();
+  document.querySelectorAll('.prod').forEach(btn => {
+    btn.style.display = btn.dataset.name.includes(mot) ? 'block' : 'none';
+  });
+}
+async function valider(){
+  let items = [];
+  for(let id in cart) items.push({id: id, qty: cart[id].qty});
+  if(items.length === 0){ alert('Panier vide !'); return; }
+  let customer_id = document.getElementById('customer').value;
+  let paidInput = document.getElementById('paid').value;
+  // Si vide, on considère qu'il a tout payé
+  let totalActuel = 0;
+  for(let id in cart) totalActuel += cart[id].price * cart[id].qty;
+  let paid = paidInput === '' ? totalActuel : parseFloat(paidInput);
+  if(customer_id === '' && paid < totalActuel){
+    alert('Pour vendre à crédit, choisis un client !');
+    return;
+  }
+  let res = await fetch('/valider/', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({items: items, customer_id: customer_id, paid: paid})
+  });
+  let data = await res.json();
+  if(data.status === 'ok'){
+    if(data.reste > 0) alert('Vente à crédit ! Reste à payer : ' + data.reste + ' CDF. Dette ajoutée.');
+    else alert('Vente payée : ' + data.total + ' CDF !');
+    location.reload();
+  } else alert('Erreur');
+}
+afficher();
+</script>
+</body>
+</html>
