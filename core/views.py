@@ -37,7 +37,7 @@ def valider_vente(request):
         if customer and reste > 0:
             customer.debt += reste
             customer.save()
-        return JsonResponse({'status': 'ok', 'total': total, 'reste': reste})
+        return JsonResponse({'status': 'ok', 'total': total, 'reste': reste, 'sale_id': sale.id})
     return JsonResponse({'status': 'error'})
 def dashboard(request):
     today = date.today()
@@ -80,3 +80,7 @@ def payer_dette(request):
         customer.save()
         return JsonResponse({'status': 'ok', 'nouvelle_dette': customer.debt})
     return JsonResponse({'status': 'error'})
+def recu(request, sale_id):
+    sale = Sale.objects.get(id=sale_id)
+    items = SaleItem.objects.filter(sale=sale)
+    return render(request, 'core/recu.html', {'sale': sale, 'items': items})
