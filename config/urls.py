@@ -16,12 +16,13 @@ Including another URLconf
 """
 from django.contrib import admin
 from django.urls import path
-from core.views import caisse, valider_vente, dashboard, payer_dette
+from core.views import caisse, valider_vente, dashboard, payer_dette, recu
 
 urlpatterns = [
     path('admin/', admin.site.urls),
     path('caisse/', caisse, name='caisse'),
     path('valider/', valider_vente, name='valider'),
     path('payer-dette/', payer_dette, name='payer_dette'),
+    path('recu/<int:sale_id>/', recu, name='recu'),
     path('', dashboard, name='dashboard'),
 ]
