@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="https://cdn.tailwindcss.com"></script>
+<title>Reçu</title>
+<style>@media print { .no-print { display: none !important; } }</style>
+</head>
+<body class="bg-gray-100 p-4">
+<div class="bg-white max-w-md mx-auto p-6 rounded-xl shadow">
+  <h1 class="text-center text-2xl font-bold">🧾 MA BOUTIQUE</h1>
+  <p class="text-center text-sm text-gray-500">Kinshasa - Merci pour votre achat !</p>
+  <hr class="my-3">
+  <div class="flex justify-between text-sm">
+    <span>Reçu N° {{ sale.id }}</span>
+    <span>{{ sale.date }}</span>
+  </div>
+  {% if sale.customer %}<div class="text-sm mt-1">Client : <b>{{ sale.customer.name }}</b></div>{% endif %}
+  <hr class="my-3">
+  {% for item in items %}
+  <div class="flex justify-between py-1 text-sm">
+    <span>{{ item.product.name }} x{{ item.quantity }}</span>
+    <span class="font-bold">{{ item.price }} CDF</span>
+  </div>
+  {% endfor %}
+  <hr class="my-3">
+  <div class="flex justify-between font-bold text-lg"><span>Total :</span><span>{{ sale.total }} CDF</span></div>
+  <div class="flex justify-between text-sm"><span>Payé :</span><span>{{ sale.paid }} CDF</span></div>
+  {% if sale.total > sale.paid %}
+  <div class="flex justify-between text-sm text-red-600 font-bold"><span>Reste à payer :</span><span>{{ sale.total|add:"-"|add:sale.paid }} CDF</span></div>
+  {% endif %}
+  <p class="text-center text-xs text-gray-500 mt-4">Merci et à bientôt ! 🙏</p>
+</div>
+
+<div class="max-w-md mx-auto mt-4 flex gap-2 no-print">
+  <button onclick="window.print()" class="flex-1 bg-black text-white p-3 rounded-xl font-bold">🖨️ IMPRIMER</button>
+  <a href="/caisse/" class="flex-1 text-center bg-green-600 text-white p-3 rounded-xl font-bold">Nouvelle Vente</a>
+</div>
+</div>
+</body>
+</html>

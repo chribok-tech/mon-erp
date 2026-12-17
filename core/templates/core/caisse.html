@@ -113,10 +113,8 @@ async function valider(){
     body: JSON.stringify({items: items, customer_id: customer_id, paid: paid})
   });
   let data = await res.json();
-  if(data.status === 'ok'){
-    if(data.reste > 0) alert('Vente à crédit ! Reste à payer : ' + data.reste + ' CDF. Dette ajoutée.');
-    else alert('Vente payée : ' + data.total + ' CDF !');
-    location.reload();
+    if(data.status === 'ok'){
+    window.location.href = '/recu/' + data.sale_id + '/';
   } else alert('Erreur');
 }
 afficher();
